@@ -19,6 +19,12 @@ final class UpdateCheckTests: XCTestCase {
         XCTAssertNil(newer(tag: "v0.9.0", than: "0.10.0"))
     }
 
+    func testDownloadURLMatchesTheReleaseWorkflowsAsset() {
+        XCTAssertEqual(
+            UpdateCheck.downloadURL(forVersion: "0.1.0").absoluteString,
+            "https://github.com/horinezachary/horinetech-keynote-companion/releases/download/v0.1.0/Keynote-Companion-v0.1.0.zip")
+    }
+
     func testAnythingElseIsIgnored() {
         XCTAssertNil(newer(tag: "nightly", than: "0.1.0"))
         XCTAssertNil(newer(tag: "", than: "0.1.0"))

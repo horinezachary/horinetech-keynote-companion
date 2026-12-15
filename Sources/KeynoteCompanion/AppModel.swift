@@ -16,8 +16,11 @@ final class AppModel: ObservableObject {
     @Published private(set) var clientCount = 0
     @Published private(set) var serverStatus = "Starting"
     @Published private(set) var recentTriggers: [FiredTrigger] = []
-    /// Version of a newer GitHub release, once a check has found one. Shown in the menu; never installed.
+    /// Version of a newer GitHub release, once a check has found one. Shown in the menu, and
+    /// installed only when the user clicks it there.
     @Published private(set) var availableUpdate: String?
+    @Published private(set) var installingUpdate = false
+    @Published private(set) var updateError: String?
 
     @Published var port: Int {
         didSet { defaults.set(port, forKey: Keys.port) }
@@ -112,6 +115,23 @@ final class AppModel: ObservableObject {
             self?.checkForUpdate()
         }
         checkForUpdate()
+    }
+
+    /// The menu's install click: download, verify, replace this app, relaunch.
+    func installUpdate() {
+        guard let update = availableUpdate, !installingUpdate else { return }
+        installingUpdate = true
+        updateError = nil
+        let bundle = Bundle.main.bundleURL
+        Updater.install(from: UpdateCheck.downloadURL(forVersion: update), replacing: bundle) { [weak self] error in
+            do {
+                if let error { throw error }
+                try Updater.relaunch(bundle)
+            } catch {
+                self?.installingUpdate = false
+                self?.updateError = error.localizedDescription
+            }
+        }
     }
 
     private func checkForUpdate() {

@@ -90,8 +90,12 @@ Settings, under **Settings** in the menu:
 | Open at login | Starts the app when you log in. |
 
 The app asks GitHub for the latest release when it starts and every six hours after. When there is
-a newer one, an **Update available** link appears at the bottom of the menu and opens the download
-page. It never downloads or installs anything itself, and never shows a dialog.
+a newer one, an **Install version … and relaunch** link appears at the bottom of the menu. Clicking
+it downloads that release, checks that it is signed by the same Developer ID as the running app and
+is a newer version, replaces the app and reopens it. Companion is disconnected for a second or two
+while it restarts. Nothing is downloaded or installed until you click, and there is never a dialog;
+if the install fails, the menu says why and links to the download page. A locally built app with an
+ad-hoc signature cannot update itself this way.
 
 ## Labels in the presenter notes
 

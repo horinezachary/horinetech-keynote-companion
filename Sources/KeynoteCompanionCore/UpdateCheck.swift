@@ -1,13 +1,21 @@
 import Foundation
 
-/// Finds out whether GitHub has a newer release. Nothing here downloads or installs one.
+/// Finds out whether GitHub has a newer release, and where its download is.
 public enum UpdateCheck {
     /// "Latest" on GitHub skips drafts and pre-releases.
     public static let latestReleaseAPI = URL(
         string: "https://api.github.com/repos/horinezachary/horinetech-keynote-companion/releases/latest")!
-    /// Where the menu sends the user. Fixed here so nothing in a network response decides what opens.
+    /// Where the menu sends the user if an install fails. Fixed here so nothing in a network
+    /// response decides what opens.
     public static let releasesPage = URL(
         string: "https://github.com/horinezachary/horinetech-keynote-companion/releases/latest")!
+
+    /// The zip the release workflow attaches for `version`, as `newerVersion` returns it. Built
+    /// from the version alone, so nothing else in a network response decides what is downloaded.
+    public static func downloadURL(forVersion version: String) -> URL {
+        URL(string: "https://github.com/horinezachary/horinetech-keynote-companion/releases/download/"
+            + "v\(version)/Keynote-Companion-v\(version).zip")!
+    }
 
     /// The version in GitHub's "latest release" response if it is newer than `current`, else nil.
     /// Nil too for anything that is not a release, such as a rate-limit error.
