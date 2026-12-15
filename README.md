@@ -89,6 +89,10 @@ Settings, under **Settings** in the menu:
 | Fire labels when not presenting | Off by default, so clicking around the editor does not fire cues. |
 | Open at login | Starts the app when you log in. |
 
+The app asks GitHub for the latest release when it starts and every six hours after. When there is
+a newer one, an **Update available** link appears at the bottom of the menu and opens the download
+page. It never downloads or installs anything itself, and never shows a dialog.
+
 ## Labels in the presenter notes
 
 Put tags in square brackets anywhere in a slide's presenter notes:

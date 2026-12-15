@@ -16,6 +16,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var clientCount = 0
     @Published private(set) var serverStatus = "Starting"
     @Published private(set) var recentTriggers: [FiredTrigger] = []
+    /// Version of a newer GitHub release, once a check has found one. Shown in the menu; never installed.
+    @Published private(set) var availableUpdate: String?
 
     @Published var port: Int {
         didSet { defaults.set(port, forKey: Keys.port) }
@@ -67,6 +69,7 @@ final class AppModel: ObservableObject {
 
     /// About 7 readings a second.
     static let pollInterval: TimeInterval = 0.15
+    static let updateCheckInterval: TimeInterval = 6 * 60 * 60
 
     init() {
         defaults.register(defaults: [
@@ -104,6 +107,21 @@ final class AppModel: ObservableObject {
         RunLoop.main.add(timer, forMode: .common)  // keep polling while the menu is open
         pollTimer = timer
         poll()
+
+        Timer.scheduledTimer(withTimeInterval: Self.updateCheckInterval, repeats: true) { [weak self] _ in
+            self?.checkForUpdate()
+        }
+        checkForUpdate()
+    }
+
+    private func checkForUpdate() {
+        let current = version
+        URLSession.shared.dataTask(with: UpdateCheck.latestReleaseAPI) { [weak self] data, _, _ in
+            // Failures stay silent: show machines are often offline, and the next check tries again.
+            guard let data, let newer = UpdateCheck.newerVersion(inLatestRelease: data, than: current)
+            else { return }
+            DispatchQueue.main.async { self?.availableUpdate = newer }
+        }.resume()
     }
 
     func restartServer() {

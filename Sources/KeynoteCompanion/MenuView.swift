@@ -21,6 +21,11 @@ struct MenuView: View {
             Divider()
             DisclosureGroup("Settings", isExpanded: $model.showSettings) { settings }
             Divider()
+            if let update = model.availableUpdate {
+                Link("Update available: version \(update)", destination: UpdateCheck.releasesPage)
+                    .font(.callout)
+                    .help("Opens the download page on GitHub")
+            }
             HStack {
                 Text("Keynote Companion \(model.version)")
                     .font(.caption)
