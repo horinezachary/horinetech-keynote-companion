@@ -21,6 +21,23 @@ struct MenuView: View {
             Divider()
             DisclosureGroup("Settings", isExpanded: $model.showSettings) { settings }
             Divider()
+            if let update = model.availableUpdate {
+                if model.installingUpdate {
+                    Text("Installing version \(update)…").font(.callout).foregroundStyle(.secondary)
+                } else {
+                    Button("Install version \(update) and relaunch") { model.installUpdate() }
+                        .buttonStyle(.link)
+                        .font(.callout)
+                        .help("Downloads the release from GitHub, replaces this app and reopens it")
+                }
+                if let error = model.updateError {
+                    Text("Update failed: \(error)")
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Link("Open the download page", destination: UpdateCheck.releasesPage).font(.caption)
+                }
+            }
             HStack {
                 Text("Keynote Companion \(model.version)")
                     .font(.caption)
