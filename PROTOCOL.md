@@ -132,8 +132,7 @@ One message per label, in the order the labels appear in the notes. The app send
 
 `first`, `last` and `goto` jump within a playing slideshow, or move the editor's selection when
 no slideshow is playing. In PowerPoint, `next` and `previous` also move the editor's selection
-when no slideshow is playing. On Keynote 14.5 the three jumps were seen to do nothing during a
-slideshow; see the README's known unknowns.
+when no slideshow is playing.
 
 PowerPoint has no jump to a slide number within a playing slideshow, so there `goto`, and
 `start` from a slide, step to the slide with next and previous. Only the final slide is reported:

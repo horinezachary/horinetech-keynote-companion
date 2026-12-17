@@ -90,6 +90,31 @@ final class TriggerEngineTests: XCTestCase {
         XCTAssertEqual(t.map(\.direction), [.forward])
     }
 
+    func testStartingSlideshowFiresAfterAReadingWithNoSlide() {
+        // Keynote reports slide 0 for a moment while its slideshow starts.
+        var e = TriggerEngine()
+        _ = e.ingest(snap(1, playing: false, notes: "[CAM1]"))
+        XCTAssertEqual(e.ingest(snap(0)).triggers, [])
+        XCTAssertEqual(e.ingest(snap(1, notes: "[CAM1]")).triggers.map(\.label), ["CAM1"])
+    }
+
+    func testLeavingTheEndScreenComparesWithTheSlideBeforeIt() {
+        // PowerPoint's end screen reads as slide 0 while still playing.
+        var e = TriggerEngine(options: TriggerOptions(fireOnBackward: true))
+        _ = e.ingest(snap(6, app: .powerpoint))
+        _ = e.ingest(snap(0, app: .powerpoint))
+        XCTAssertEqual(e.ingest(snap(6, notes: "[END]", app: .powerpoint)).triggers, [])
+        _ = e.ingest(snap(0, app: .powerpoint))
+        XCTAssertEqual(
+            e.ingest(snap(1, notes: "[CAM1]", app: .powerpoint)).triggers.map(\.direction), [.backward])
+    }
+
+    func testFirstReadingWithNoSlideStaysSilent() {
+        var e = TriggerEngine()
+        _ = e.ingest(snap(0))
+        XCTAssertEqual(e.ingest(snap(3, notes: "[CAM1]")).triggers, [])
+    }
+
     func testStoppingSlideshowDoesNotFire() {
         var e = TriggerEngine()
         _ = e.ingest(snap(1))

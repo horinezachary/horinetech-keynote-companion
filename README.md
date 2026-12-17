@@ -144,7 +144,7 @@ Keynote:
 
 1. **Current slide while presenting.** The app reads `current slide` of the front document. If it does not follow the slideshow, slide numbers and labels will lag.
 2. **Control without focus.** `show next` and `show previous` are sent without bringing Keynote to the front. If Keynote only responds when frontmost, the app needs an `activate` first.
-3. **Jumping during a show.** `goto`, `first` and `last` use `start <document> from <slide>` while a slideshow is playing. On Keynote 14.5 this did nothing during a show (`next` and `previous` worked), and the labels of the first slide did not fire when the show started. Both are the same in version 0.1.0 and are still to be fixed.
+3. **Jumping during a show.** `goto`, `first` and `last` set the document's current slide, which also moves a running slideshow. Checked on Keynote 14.5; other versions were not tried.
 4. **Skipped slides.** Slide numbers and the count leave out skipped slides, and `goto` uses the same numbering.
 
 PowerPoint was checked against PowerPoint for Mac 16.115 on a real Mac. What is left:
