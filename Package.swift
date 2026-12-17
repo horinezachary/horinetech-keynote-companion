@@ -11,7 +11,7 @@ let package = Package(
     targets: [
         // Pure Foundation: notes parsing, wire protocol, trigger rules. Testable anywhere.
         .target(name: "KeynoteCompanionCore"),
-        // The menu-bar app: Keynote bridge, TCP server, SwiftUI.
+        // The menu-bar app: Keynote and PowerPoint bridge, TCP server, SwiftUI.
         .executableTarget(
             name: "KeynoteCompanion",
             dependencies: ["KeynoteCompanionCore"]

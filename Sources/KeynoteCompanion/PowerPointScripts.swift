@@ -24,10 +24,6 @@ enum PowerPointScripts {
         		end try
         		try
         			set n to slide index of (slide of \(showView))
-        		on error
-        			try
-        				set n to current show position of \(showView)
-        			end try
         		end try
         	else
         		try
@@ -38,6 +34,8 @@ enum PowerPointScripts {
         			end try
         		end try
         	end if
+        	-- The black screen after the last slide has no slide.
+        	if n is missing value then set n to 0
         	set docName to name of p
         	set slideTotal to count of slides of p
         	set nt to ""
@@ -58,6 +56,40 @@ enum PowerPointScripts {
         	end repeat
         """
 
+    /// Brings the playing slideshow to slide `n` (already clamped to 1...total).
+    ///
+    /// PowerPoint cannot jump within a slideshow: its `go to slide` takes only the editor's view
+    /// and answers "Parameter error" for a slideshow, and a show started from a slide range cannot
+    /// leave that range. So this steps there with next and previous, from the current slide or
+    /// from the first or last one, whichever is nearest. The slides in between flash past, a
+    /// slide's animations are stepped through, and a hidden slide is passed over.
+    private static let stepToN = """
+        set v to \(showView)
+        	set c to slide index of (slide of v)
+        	if c is missing value then set c to total + 1
+        	set d to c - n
+        	if d < 0 then set d to -d
+        	if n ≤ 1 or (n - 1) < d then
+        		go to first slide v
+        	else if n ≥ total or (total - n) < d then
+        		go to last slide v
+        	end if
+        	set c to slide index of (slide of v)
+        	if c is missing value then set c to total + 1
+        	set goingForward to c < n
+        	repeat 2000 times
+        		if c is missing value then exit repeat
+        		if goingForward and c ≥ n then exit repeat
+        		if (not goingForward) and c ≤ n then exit repeat
+        		if goingForward then
+        			go to next slide v
+        		else
+        			go to previous slide v
+        		end if
+        		set c to slide index of (slide of v)
+        	end repeat
+        """
+
     /// Goes to slide `n` (clamped to the deck) in the playing slideshow, or in the editor when no
     /// slideshow is playing.
     private static func go(_ n: Int) -> String {
@@ -65,12 +97,14 @@ enum PowerPointScripts {
         \(tell)
         	if (count of presentations) is 0 then return
         	set n to \(n)
-        	set total to count of slides of active presentation
-        	if n > total then set n to total
         	if n < 1 then return
         	if (count of slide show windows) > 0 then
-        		go to slide \(showView) number n
+        		set total to count of slides of (presentation of slide show window 1)
+        		if n > total then set n to total
+        		\(stepToN)
         	else
+        		set total to count of slides of active presentation
+        		if n > total then set n to total
         		go to slide \(editView) number n
         	end if
         end tell
@@ -95,25 +129,29 @@ enum PowerPointScripts {
             """
     }
 
-    /// Starts the slideshow, then jumps to the slide `target` evaluates to (an AppleScript
-    /// expression evaluated before the show starts).
-    private static func start(at target: String) -> String {
+    /// Starts the slideshow, then brings it to the slide `target` evaluates to (an AppleScript
+    /// expression evaluated before the show starts). A show always opens on its first slide, so
+    /// the slides before the target flash past. With `onlyIfStopped`, a show that is already
+    /// playing is left where it is.
+    private static func start(at target: String, onlyIfStopped: Bool = false) -> String {
         """
         \(tell)
         	if (count of presentations) is 0 then return
-        	set p to active presentation
         	set n to 1
         	try
         		set n to \(target)
         	end try
-        	set total to count of slides of p
+        	if (count of slide show windows) is 0 then
+        		run slide show (slide show settings of active presentation)
+        		\(waitForShow)
+        	else if \(onlyIfStopped) then
+        		return
+        	end if
+        	if (count of slide show windows) is 0 then return
+        	set total to count of slides of (presentation of slide show window 1)
         	if n > total then set n to total
         	if n < 1 then set n to 1
-        	if (count of slide show windows) is 0 then
-        		run slide show (slide show settings of p)
-        		\(waitForShow)
-        	end if
-        	if (count of slide show windows) > 0 then go to slide \(showView) number n
+        	\(stepToN)
         end tell
         """
     }
@@ -135,7 +173,7 @@ enum PowerPointScripts {
         case .start(.slide(let n)):
             return start(at: String(n))
         case .start(.current):
-            return start(at: "slide index of (slide of \(editView))")
+            return start(at: "slide index of (slide of \(editView))", onlyIfStopped: true)
         case .stop:
             return """
                 \(tell)

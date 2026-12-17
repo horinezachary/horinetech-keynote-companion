@@ -40,6 +40,9 @@ final class AppModel: ObservableObject {
     @Published var appChoice: AppChoice {
         didSet {
             defaults.set(appChoice.rawValue, forKey: Keys.appChoice)
+            // An app that is no longer read must not be picked on an old reading.
+            readings.removeAll()
+            readErrors.removeAll()
             poll()
         }
     }
@@ -72,7 +75,10 @@ final class AppModel: ObservableObject {
     private let server: CompanionServer
     private var engine: TriggerEngine
     private var pollTimer: Timer?
-    private var reading = false
+    /// Apps with a read in flight, and the latest answer from each.
+    private var reading: Set<PresentationApp> = []
+    private var readings: [PresentationApp: KeynoteSnapshot] = [:]
+    private var readErrors: [PresentationApp: Error] = [:]
 
     private enum Keys {
         static let port = "port"
@@ -202,26 +208,49 @@ final class AppModel: ObservableObject {
     }
 
     private func poll() {
-        guard !reading else { return }
-        reading = true
-        // Automatic mode reads both apps, to see which one is presenting.
+        // Automatic mode reads both apps, to see which one is presenting. Each app is read on its
+        // own, so one that does not answer never holds up the other.
         let apps = appChoice.fixed.map { [$0] } ?? PresentationApp.allCases
-        bridge.read(apps) { [weak self] readings, errors in
-            guard let self else { return }
-            self.reading = false
-            let app = SourcePicker.pick(
-                self.appChoice, readings: readings, lastFrontmost: self.lastFrontmost,
-                current: self.activeApp)
-            if app != self.activeApp {
-                self.activeApp = app
-                self.defaults.set(app.rawValue, forKey: Keys.lastApp)
+        for app in apps where !reading.contains(app) {
+            reading.insert(app)
+            bridge.read(app) { [weak self] result in
+                guard let self else { return }
+                self.reading.remove(app)
+                switch result {
+                case .success(let snapshot):
+                    self.readings[app] = snapshot
+                    self.readErrors[app] = nil
+                case .failure(let error):
+                    self.readErrors[app] = error
+                    // It is open but did not answer. Keep its last reading; with none, count it
+                    // as open, so that the picker can still follow it and its error is shown.
+                    if self.readings[app]?.keynoteRunning != true {
+                        self.readings[app] = KeynoteSnapshot(app: app, keynoteRunning: true)
+                    }
+                }
+                self.follow()
             }
-            if let error = errors[app] {
-                self.appError = error.localizedDescription
-            } else if let snapshot = readings[app] {
-                self.appError = nil
-                self.ingest(snapshot)
+        }
+    }
+
+    /// Picks the app to follow from the latest readings and publishes its state.
+    private func follow() {
+        let app = SourcePicker.pick(
+            appChoice, readings: readings, lastFrontmost: lastFrontmost, current: activeApp)
+        if app != activeApp {
+            activeApp = app
+            defaults.set(app.rawValue, forKey: Keys.lastApp)
+        }
+        if let error = readErrors[app] {
+            appError = error.localizedDescription
+            // Commands go to this app and it is open, so clients must not be left with the
+            // other app's state, or told that it is closed.
+            if state.app != app || !state.keynoteRunning {
+                ingest(KeynoteSnapshot(app: app, keynoteRunning: true))
             }
+        } else if let snapshot = readings[app] {
+            appError = nil
+            ingest(snapshot)
         }
     }
 

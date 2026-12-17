@@ -134,12 +134,19 @@ One message per label, in the order the labels appear in the notes. The app send
 no slideshow is playing. In PowerPoint, `next` and `previous` also move the editor's selection
 when no slideshow is playing.
 
+PowerPoint has no jump to a slide number within a playing slideshow, so there `goto`, and
+`start` from a slide, step to the slide with next and previous. Only the final slide is reported:
+the slides passed on the way send no `state` and fire no labels. A hidden slide cannot be shown,
+so asking for one lands on a slide next to it. `start` with `from: current` leaves a slideshow
+that is already playing where it is. On PowerPoint's black screen after the last slide, `slide`
+is `0` and `playing` stays `true`.
+
 Commands go to the app the current `state` names in `app`.
 
 ## Keynote and PowerPoint
 
 The app follows one presentation app at a time. Its _Follow_ setting is Automatic (the app that is
-presenting, or if both or neither are, the one used last), Keynote or PowerPoint. When it switches
+presenting, or if both or neither are, the one most recently in front), Keynote or PowerPoint. When it switches
 apps it sends a new `state` with the new `app`. A switch never fires labels by itself.
 
 `app` was added after version 1 shipped. A state without it comes from an older app and means

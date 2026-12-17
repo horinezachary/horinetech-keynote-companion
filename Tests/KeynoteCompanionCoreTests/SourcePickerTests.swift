@@ -24,9 +24,16 @@ final class SourcePickerTests: XCTestCase {
         XCTAssertEqual(pick(r, front: .keynote, current: .keynote), .powerpoint)
     }
 
-    func testBothPresentingStaysPut() {
+    func testBothPresentingFollowsFrontmost() {
         let r: [PresentationApp: KeynoteSnapshot] = [.keynote: running(.keynote, playing: true), .powerpoint: running(.powerpoint, playing: true)]
-        XCTAssertEqual(pick(r, front: .powerpoint, current: .keynote), .keynote)
+        XCTAssertEqual(pick(r, front: .powerpoint, current: .keynote), .powerpoint)
+        XCTAssertEqual(pick(r, front: nil, current: .keynote), .keynote)
+    }
+
+    func testAppWithNoReadingYetIsNotPicked() {
+        // PowerPoint has not answered yet (it is starting, or waiting on the Automation prompt).
+        let r: [PresentationApp: KeynoteSnapshot] = [.keynote: running(.keynote)]
+        XCTAssertEqual(pick(r, front: .powerpoint, current: .powerpoint), .keynote)
     }
 
     func testNeitherPresentingFollowsFrontmost() {

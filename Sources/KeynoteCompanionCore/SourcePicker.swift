@@ -46,7 +46,6 @@ public enum SourcePicker {
         let playing = running.filter { readings[$0]?.playing == true }
 
         if playing.count == 1 { return playing[0] }
-        if playing.count > 1, playing.contains(current) { return current }
         if let front = lastFrontmost, running.contains(front) { return front }
         if running.contains(current) { return current }
         return running.first ?? current

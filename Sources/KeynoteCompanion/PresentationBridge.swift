@@ -1,9 +1,9 @@
 import AppKit
 import Foundation
 import KeynoteCompanionCore
+import OSAKit
 
-/// Talks to Keynote and PowerPoint through AppleScript. All scripting runs on one serial queue,
-/// off the main thread.
+/// Talks to Keynote and PowerPoint through AppleScript, off the main thread.
 final class PresentationBridge {
     struct ScriptError: Error, LocalizedError {
         var app: PresentationApp
@@ -21,30 +21,71 @@ final class PresentationBridge {
         }
     }
 
-    private let queue = DispatchQueue(label: "com.horinetech.keynote-companion.bridge", qos: .userInitiated)
-    /// Compiled read scripts, one per app, built on the bridge queue the first time they are needed.
-    private var readScripts: [PresentationApp: NSAppleScript] = [:]
+    /// One per app: its own serial queue and its own AppleScript instance. An app that is slow to
+    /// answer (starting up, showing a dialog, waiting on the macOS Automation prompt) then holds
+    /// up only itself, never the reading and control of the other app.
+    private final class Channel {
+        let app: PresentationApp
+        let queue: DispatchQueue
+        // Both used only on `queue`. NSAppleScript is main-thread only and cannot run two scripts
+        // at once; OSAKit lets each channel have an AppleScript instance of its own.
+        private lazy var language = OSALanguage(forName: "AppleScript").map { OSALanguageInstance(language: $0) }
+        private lazy var readScript = script(PresentationBridge.readSource(app))
 
-    static func isRunning(_ app: PresentationApp) -> Bool {
-        !NSRunningApplication.runningApplications(withBundleIdentifier: app.bundleID).isEmpty
+        init(_ app: PresentationApp) {
+            self.app = app
+            queue = DispatchQueue(
+                label: "com.horinetech.keynote-companion.bridge.\(app.rawValue)", qos: .userInitiated)
+        }
+
+        private func script(_ source: String) -> OSAScript {
+            OSAScript(source: source, from: nil, languageInstance: language, using: [])
+        }
+
+        func read() -> Result<NSAppleEventDescriptor, Error> { run(readScript) }
+        func run(source: String) -> Result<NSAppleEventDescriptor, Error> { run(script(source)) }
+
+        private func run(_ script: OSAScript) -> Result<NSAppleEventDescriptor, Error> {
+            var info: NSDictionary?
+            let output = script.executeAndReturnError(&info)
+            if let output, info == nil { return .success(output) }
+            return .failure(
+                ScriptError(
+                    app: app,
+                    number: info?[OSAScriptErrorNumberKey] as? Int ?? 0,
+                    message: info?[OSAScriptErrorMessageKey] as? String ?? "AppleScript error"))
+        }
     }
 
-    /// Reads each of `apps` in turn. An app that is not running reads as not running, and an app
-    /// whose script fails is reported in `errors`. Calls back on the main queue.
-    func read(
-        _ apps: [PresentationApp],
-        completion: @escaping ([PresentationApp: KeynoteSnapshot], [PresentationApp: Error]) -> Void
-    ) {
-        queue.async {
-            var readings: [PresentationApp: KeynoteSnapshot] = [:]
-            var errors: [PresentationApp: Error] = [:]
-            for app in apps {
-                switch self.readNow(app) {
-                case .success(let snapshot): readings[app] = snapshot
-                case .failure(let error): errors[app] = error
+    private let channels = Dictionary(uniqueKeysWithValues: PresentationApp.allCases.map { ($0, Channel($0)) })
+
+    /// Open and past its launch: an app that is still starting cannot answer yet.
+    static func isRunning(_ app: PresentationApp) -> Bool {
+        NSRunningApplication.runningApplications(withBundleIdentifier: app.bundleID)
+            .contains { $0.isFinishedLaunching }
+    }
+
+    /// Reads `app`. An app that is not running reads as not running. Calls back on the main queue.
+    func read(_ app: PresentationApp, completion: @escaping (Result<KeynoteSnapshot, Error>) -> Void) {
+        guard let channel = channels[app] else { return }
+        channel.queue.async {
+            let result: Result<KeynoteSnapshot, Error>
+            // Check first, so polling never launches the app.
+            if Self.isRunning(app) {
+                result = channel.read().map { list in
+                    KeynoteSnapshot(
+                        app: app,
+                        keynoteRunning: true,
+                        playing: list.atIndex(1)?.booleanValue ?? false,
+                        document: list.atIndex(2)?.stringValue ?? "",
+                        slide: Int(list.atIndex(3)?.int32Value ?? 0),
+                        slideCount: Int(list.atIndex(4)?.int32Value ?? 0),
+                        notes: list.atIndex(5)?.stringValue ?? "")
                 }
+            } else {
+                result = .success(KeynoteSnapshot(app: app))
             }
-            DispatchQueue.main.async { completion(readings, errors) }
+            DispatchQueue.main.async { completion(result) }
         }
     }
 
@@ -52,11 +93,12 @@ final class PresentationBridge {
     func perform(
         _ command: Command, on app: PresentationApp, completion: @escaping (Result<Void, Error>) -> Void
     ) {
-        queue.async {
+        guard let channel = channels[app] else { return }
+        channel.queue.async {
             let result: Result<Void, Error>
             if let source = Self.source(for: command, app: app) {
                 if Self.isRunning(app) {
-                    result = Self.run(NSAppleScript(source: source), app: app).map { _ in () }
+                    result = channel.run(source: source).map { _ in () }
                 } else {
                     result = .failure(ScriptError(app: app, number: -600, message: "Not running"))
                 }
@@ -65,40 +107,6 @@ final class PresentationBridge {
             }
             DispatchQueue.main.async { completion(result) }
         }
-    }
-
-    private func readNow(_ app: PresentationApp) -> Result<KeynoteSnapshot, Error> {
-        // Check first, so polling never launches the app.
-        guard Self.isRunning(app) else { return .success(KeynoteSnapshot(app: app)) }
-        if readScripts[app] == nil {
-            readScripts[app] = NSAppleScript(source: Self.readSource(app))
-        }
-        return Self.run(readScripts[app], app: app).map { list in
-            KeynoteSnapshot(
-                app: app,
-                keynoteRunning: true,
-                playing: list.atIndex(1)?.booleanValue ?? false,
-                document: list.atIndex(2)?.stringValue ?? "",
-                slide: Int(list.atIndex(3)?.int32Value ?? 0),
-                slideCount: Int(list.atIndex(4)?.int32Value ?? 0),
-                notes: list.atIndex(5)?.stringValue ?? "")
-        }
-    }
-
-    private static func run(_ script: NSAppleScript?, app: PresentationApp) -> Result<NSAppleEventDescriptor, Error> {
-        guard let script else {
-            return .failure(ScriptError(app: app, number: 0, message: "Could not build the AppleScript"))
-        }
-        var info: NSDictionary?
-        let output = script.executeAndReturnError(&info)
-        if let info {
-            return .failure(
-                ScriptError(
-                    app: app,
-                    number: info[NSAppleScript.errorNumber] as? Int ?? 0,
-                    message: info[NSAppleScript.errorMessage] as? String ?? "AppleScript error"))
-        }
-        return .success(output)
     }
 
     // MARK: - Scripts

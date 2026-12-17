@@ -41,12 +41,19 @@ The first time it talks to Keynote or PowerPoint, macOS asks whether *Keynote Co
 control that app. Allow it. If you said no, turn it on in
 **System Settings > Privacy & Security > Automation**.
 
+macOS remembers that permission per code signature, and the default ad-hoc signature changes
+with each build, so it may ask again after a rebuild. Signing with your own identity avoids that:
+
+```sh
+SIGN_IDENTITY="Apple Development: Your Name (TEAMID)" scripts/build-app.sh
+```
+
 ## Keynote or PowerPoint
 
 **Settings > Follow** picks the app whose slides Companion sees and controls:
 
 - **Automatic** (default): the app that is presenting. If both or neither are presenting, the
-  one you used last. The menu shows which app it is following.
+  one you most recently had in front. The menu shows which app it is following.
 - **Keynote** or **PowerPoint**: always that app.
 
 Everything else works the same for both: slide number and count, presenter notes, `[LABEL]`
@@ -54,12 +61,13 @@ triggers, and slide control. Switching from one app to the other never fires lab
 In PowerPoint, hidden slides are counted and numbered, as PowerPoint numbers them; in Keynote,
 skipped slides are left out.
 
-macOS remembers that permission per code signature, and the default ad-hoc signature changes
-with each build, so it may ask again after a rebuild. Signing with your own identity avoids that:
+Each app is read and controlled on its own, so one that is slow to answer (starting up, showing
+a dialog, waiting for you to allow control) does not hold up the other.
 
-```sh
-SIGN_IDENTITY="Apple Development: Your Name (TEAMID)" scripts/build-app.sh
-```
+PowerPoint cannot jump straight to a slide while a slideshow is playing, so `goto` and starting
+from a slide get there by stepping: the slides in between flash past, a slide's animations are
+stepped through, and a hidden slide is passed over. `first` and `last` jump directly. After the
+last slide PowerPoint shows a black end screen; the slide number is 0 there.
 
 `swift run KeynoteCompanion` also works for development, but without an app bundle the
 permission prompt is attributed to your terminal and *Open at login* is unavailable.
@@ -127,21 +135,20 @@ in order. The menu lists the most recent labels fired. The full rules are in
 
 ## Known unknowns
 
-These depend on how Keynote and PowerPoint behave and could not be checked while writing the app.
+These depend on how Keynote and PowerPoint behave and have not been checked.
 
 Keynote:
 
 1. **Current slide while presenting.** The app reads `current slide` of the front document. If it does not follow the slideshow, slide numbers and labels will lag.
 2. **Control without focus.** `show next` and `show previous` are sent without bringing Keynote to the front. If Keynote only responds when frontmost, the app needs an `activate` first.
-3. **Jumping during a show.** `goto`, `first` and `last` use `start <document> from <slide>` while a slideshow is playing. Check that this jumps rather than restarting the show.
+3. **Jumping during a show.** `goto`, `first` and `last` use `start <document> from <slide>` while a slideshow is playing. On Keynote 14.5 this did nothing during a show (`next` and `previous` worked), and the labels of the first slide did not fire when the show started. Both are the same in version 0.1.0 and are still to be fixed.
 4. **Skipped slides.** Slide numbers and the count leave out skipped slides, and `goto` uses the same numbering.
 
-PowerPoint (written against its AppleScript dictionary, not yet run on a real Mac):
+PowerPoint was checked against PowerPoint for Mac 16.115 on a real Mac. What is left:
 
-5. **Current slide.** Read from `slide of slide show view of slide show window 1` while presenting, and from `slide of view of document window 1` in the editor. Check both follow along, including in Presenter View.
-6. **Notes.** Read from placeholder 2 of the slide's notes page, the usual body placeholder. A custom notes master could put them elsewhere.
-7. **Starting the show.** `start` runs the slideshow with the deck's own slide show settings, then jumps to the requested slide. If the deck is set to show only a range of slides, the jump may not land.
-8. **Polling cost.** In Automatic mode the app reads both apps about 7 times a second. If PowerPoint's scripting is slow, slide changes may show up late; choosing PowerPoint explicitly reads only PowerPoint.
+5. **Notes.** Read from placeholder 2 of the slide's notes page, the usual body placeholder. A custom notes master could put them elsewhere.
+6. **Custom shows and slide ranges.** A deck set to show only a range of slides, or a custom show, was not tried. Stepping to a slide outside the range will stop at the range's edge.
+7. **One display.** Presenter View was checked with two displays, not with one.
 
 ## Layout
 
