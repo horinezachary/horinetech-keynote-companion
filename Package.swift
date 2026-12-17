@@ -20,5 +20,9 @@ let package = Package(
             name: "KeynoteCompanionCoreTests",
             dependencies: ["KeynoteCompanionCore"]
         ),
+        .testTarget(
+            name: "KeynoteCompanionTests",
+            dependencies: ["KeynoteCompanion"]
+        ),
     ]
 )

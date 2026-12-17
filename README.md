@@ -67,13 +67,14 @@ permission prompt is attributed to your terminal and *Open at login* is unavaila
 
 ## Releasing
 
-Pushing a tag such as `v0.1.0` runs `.github/workflows/release.yml`. It tests the app, builds it
-for Apple silicon and Intel, signs it with your Developer ID, notarizes and staples it, and
-publishes a GitHub release with `Keynote-Companion-v0.1.0.zip` attached.
+Every merge to `main` runs `.github/workflows/release.yml`. It works out the next version, tests
+the app, builds it for Apple silicon and Intel, signs it with your Developer ID, notarizes and
+staples it, tags the merge commit and publishes a GitHub release with the zip attached, such as
+`Keynote-Companion-v0.1.1.zip`.
 
-```sh
-git tag v0.1.0 && git push origin v0.1.0
-```
+The version comes from the commit messages and pull request titles since the last release:
+`feat:` is a minor bump, `feat!:` or `BREAKING CHANGE` a major one, and anything else a patch. Put
+`[skip release]` in a pull request's title to merge without a release.
 
 It needs these repository secrets (Settings > Secrets and variables > Actions):
 
@@ -103,6 +104,14 @@ Settings, under **Settings** in the menu:
 | Fire labels when going back a slide | Off by default. |
 | Fire labels when not presenting | Off by default, so clicking around the editor does not fire cues. |
 | Open at login | Starts the app when you log in. |
+
+The app asks GitHub for the latest release when it starts and every six hours after. When there is
+a newer one, an **Install version … and relaunch** link appears at the bottom of the menu. Clicking
+it downloads that release, checks that it is signed by the same Developer ID as the running app and
+is a newer version, replaces the app and reopens it. Companion is disconnected for a second or two
+while it restarts. Nothing is downloaded or installed until you click, and there is never a dialog;
+if the install fails, the menu says why and links to the download page. A locally built app with an
+ad-hoc signature cannot update itself this way.
 
 ## Labels in the presenter notes
 
