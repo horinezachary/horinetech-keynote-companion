@@ -246,7 +246,7 @@ final class AppModel: ObservableObject {
             // Commands go to this app and it is open, so clients must not be left with the
             // other app's state, or told that it is closed.
             if state.app != app || !state.keynoteRunning {
-                ingest(KeynoteSnapshot(app: app, keynoteRunning: true))
+                ingest(readings[app] ?? KeynoteSnapshot(app: app, keynoteRunning: true))
             }
         } else if let snapshot = readings[app] {
             appError = nil

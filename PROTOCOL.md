@@ -132,12 +132,14 @@ One message per label, in the order the labels appear in the notes. The app send
 
 `first`, `last` and `goto` jump within a playing slideshow, or move the editor's selection when
 no slideshow is playing. In PowerPoint, `next` and `previous` also move the editor's selection
-when no slideshow is playing.
+when no slideshow is playing. On Keynote 14.5 the three jumps were seen to do nothing during a
+slideshow; see the README's known unknowns.
 
 PowerPoint has no jump to a slide number within a playing slideshow, so there `goto`, and
 `start` from a slide, step to the slide with next and previous. Only the final slide is reported:
 the slides passed on the way send no `state` and fire no labels. A hidden slide cannot be shown,
-so asking for one lands on a slide next to it. `start` with `from: current` leaves a slideshow
+so asking for one lands on a slide next to it, and `first` and `last` land on the first and last
+slides that are not hidden. `start` with `from: current` leaves a slideshow
 that is already playing where it is. On PowerPoint's black screen after the last slide, `slide`
 is `0` and `playing` stays `true`.
 

@@ -146,7 +146,7 @@ struct MenuView: View {
                 }
             }
             .pickerStyle(.segmented)
-            .help("Automatic follows whichever app is presenting, or the one you used last.")
+            .help("Automatic follows whichever app is presenting, or the one you most recently had in front.")
             HStack {
                 Text("Port")
                 TextField("7878", text: $model.portText)

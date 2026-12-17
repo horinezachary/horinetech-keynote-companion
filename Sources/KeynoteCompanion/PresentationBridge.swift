@@ -46,9 +46,14 @@ final class PresentationBridge {
         func run(source: String) -> Result<NSAppleEventDescriptor, Error> { run(script(source)) }
 
         private func run(_ script: OSAScript) -> Result<NSAppleEventDescriptor, Error> {
+            // Without an instance of its own a script would run on the shared one, on two queues.
+            guard language != nil else {
+                return .failure(ScriptError(app: app, number: 0, message: "AppleScript is not available"))
+            }
             var info: NSDictionary?
             let output = script.executeAndReturnError(&info)
-            if let output, info == nil { return .success(output) }
+            // A script that returns nothing has succeeded too.
+            if info == nil { return .success(output ?? .null()) }
             return .failure(
                 ScriptError(
                     app: app,

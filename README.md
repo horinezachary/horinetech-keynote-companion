@@ -65,9 +65,12 @@ Each app is read and controlled on its own, so one that is slow to answer (start
 a dialog, waiting for you to allow control) does not hold up the other.
 
 PowerPoint cannot jump straight to a slide while a slideshow is playing, so `goto` and starting
-from a slide get there by stepping: the slides in between flash past, a slide's animations are
-stepped through, and a hidden slide is passed over. `first` and `last` jump directly. After the
-last slide PowerPoint shows a black end screen; the slide number is 0 there.
+from a slide get there by stepping, from the current slide or from the first or last one,
+whichever is nearest. The slides on the way flash past and their animations are stepped through.
+The slide you land on starts with its animations unplayed. A hidden slide cannot be shown, so
+asking for one lands on a slide next to it. `first` and `last` jump directly, to the first and
+last slides that are not hidden. After the last slide PowerPoint shows a black end screen; the
+slide number is 0 there.
 
 `swift run KeynoteCompanion` also works for development, but without an app bundle the
 permission prompt is attributed to your terminal and *Open at login* is unavailable.
@@ -135,7 +138,7 @@ in order. The menu lists the most recent labels fired. The full rules are in
 
 ## Known unknowns
 
-These depend on how Keynote and PowerPoint behave and have not been checked.
+These depend on how Keynote and PowerPoint behave. Some were checked on one Mac, as noted; the rest have not been.
 
 Keynote:
 
@@ -147,7 +150,7 @@ Keynote:
 PowerPoint was checked against PowerPoint for Mac 16.115 on a real Mac. What is left:
 
 5. **Notes.** Read from placeholder 2 of the slide's notes page, the usual body placeholder. A custom notes master could put them elsewhere.
-6. **Custom shows and slide ranges.** A deck set to show only a range of slides, or a custom show, was not tried. Stepping to a slide outside the range will stop at the range's edge.
+6. **Custom shows and slide ranges.** A deck set to show only a range of slides, or a custom show, was not tried. Stepping to a slide outside the range should stop at the range's edge, after about a second.
 7. **One display.** Presenter View was checked with two displays, not with one.
 
 ## Layout
@@ -156,6 +159,7 @@ PowerPoint was checked against PowerPoint for Mac 16.115 on a real Mac. What is 
 Sources/KeynoteCompanionCore   notes parser, wire protocol, trigger rules, app picker (pure Foundation)
 Sources/KeynoteCompanion       menu-bar app: AppleScript bridge (Keynote, PowerPoint), TCP server, SwiftUI
 Tests/KeynoteCompanionCoreTests
+Tests/KeynoteCompanionTests    scripts exist and compile, updater
 Resources/                     Info.plist (incl. Automation usage text), entitlements
 scripts/build-app.sh
 ```

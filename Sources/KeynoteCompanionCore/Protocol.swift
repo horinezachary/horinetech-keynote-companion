@@ -41,7 +41,8 @@ public struct KeynoteSnapshot: Equatable, Sendable {
     public var keynoteRunning: Bool
     public var playing: Bool
     public var document: String
-    /// Slide number as Keynote numbers it (skipped slides not counted). 0 when unknown.
+    /// Slide number as the app numbers it (Keynote leaves out skipped slides, PowerPoint counts
+    /// hidden ones). 0 when unknown.
     public var slide: Int
     public var slideCount: Int
     public var notes: String
