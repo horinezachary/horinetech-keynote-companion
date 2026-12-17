@@ -61,6 +61,11 @@ triggers, and slide control. Switching from one app to the other never fires lab
 In PowerPoint, hidden slides are counted and numbered, as PowerPoint numbers them; in Keynote,
 skipped slides are left out.
 
+In Keynote, a jump during a slideshow arrives by coming forward from the slide before, so that
+builds set to start by themselves do. If that slide has a transition, the audience sees it, and the
+slide number and labels follow when it ends. The first slide has no slide before it: jumping to it
+leaves its automatic builds waiting for a click. Starting the slideshow there plays them.
+
 Each app is read and controlled on its own, so one that is slow to answer (starting up, showing
 a dialog, waiting for you to allow control) does not hold up the other.
 
@@ -144,7 +149,7 @@ Keynote:
 
 1. **Current slide while presenting.** The app reads `current slide` of the front document. If it does not follow the slideshow, slide numbers and labels will lag.
 2. **Control without focus.** `show next` and `show previous` are sent without bringing Keynote to the front. If Keynote only responds when frontmost, the app needs an `activate` first.
-3. **Jumping during a show.** `goto`, `first` and `last` set the document's current slide, which also moves a running slideshow. Checked on Keynote 14.5; other versions were not tried.
+3. **Jumping during a show.** A plain jump in Keynote leaves out builds that start by themselves after the transition. So `goto`, `last` and starting from a slide jump there, go back one slide and come forward again, which plays them. Checked on Keynote 14.5; other versions were not tried.
 4. **Skipped slides.** Slide numbers and the count leave out skipped slides, and `goto` uses the same numbering.
 
 PowerPoint was checked against PowerPoint for Mac 16.115 on a real Mac. What is left:

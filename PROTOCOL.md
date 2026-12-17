@@ -134,6 +134,11 @@ One message per label, in the order the labels appear in the notes. The app send
 no slideshow is playing. In PowerPoint, `next` and `previous` also move the editor's selection
 when no slideshow is playing.
 
+In a playing Keynote slideshow a jump comes forward onto the slide from the one before it, so that
+builds set to start by themselves play. That slide's transition is shown, and the new `state` and
+labels are sent when it ends, as with `next`. The slide passed on the way is not reported. On the
+first slide, automatic builds wait for a `next`.
+
 PowerPoint has no jump to a slide number within a playing slideshow, so there `goto`, and
 `start` from a slide, step to the slide with next and previous. Only the final slide is reported:
 the slides passed on the way send no `state` and fire no labels. A hidden slide cannot be shown,
