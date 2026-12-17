@@ -35,7 +35,10 @@ public struct TriggerEngine: Sendable {
         let newState = SlideState(snapshot: snapshot)
         let changed = newState != state
         let previous = last
-        last = snapshot
+        // A slideshow that reports no slide is between slides: Keynote for a moment while its
+        // show starts, PowerPoint on its end screen. Keep the reading from before it, so that
+        // arriving on the next slide is still compared with a real one.
+        if !(snapshot.playing && snapshot.slide == 0 && previous != nil) { last = snapshot }
         state = newState
 
         var triggers: [Trigger] = []

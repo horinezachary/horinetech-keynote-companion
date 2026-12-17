@@ -23,19 +23,22 @@ enum KeynoteScripts {
         end tell
         """
 
-    /// Picks slide `n` (clamped) among the slides that are not skipped and either jumps to it
-    /// in the running slideshow, moves the editor to it, or starts the slideshow from it.
+    /// Picks slide `n` (clamped) among the slides that are not skipped and goes to it: in the
+    /// running slideshow, in the editor, or by starting the slideshow from it.
+    ///
+    /// Setting the current slide also moves a running slideshow. `start ... from` does not: Keynote
+    /// answers "Document is already playing".
     private static func go(_ n: Int, start: Bool) -> String {
         let action =
             start
-            ? "start d from dest"
-            : """
+            ? """
             if playing then
-            			start d from dest
-            		else
             			set current slide of d to dest
+            		else
+            			start d from dest
             		end if
             """
+            : "set current slide of d to dest"
         return """
             \(tell)
             	if (count of documents) is 0 then return
@@ -71,7 +74,7 @@ enum KeynoteScripts {
                 \(tell)
                 	if (count of documents) is 0 then return
                 	set d to front document
-                	start d from (current slide of d)
+                	if not playing then start d from (current slide of d)
                 end tell
                 """
         case .stop:
