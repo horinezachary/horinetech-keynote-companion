@@ -1,7 +1,7 @@
 # Keynote Companion
 
-A small macOS menu-bar app that watches **Keynote** and lets **Bitfocus Companion** work with
-your slides.
+A small macOS menu-bar app that watches **Keynote** or **Microsoft PowerPoint** and lets
+**Bitfocus Companion** work with your slides.
 
 - Reads the **slide number**, **slide count** and **presenter notes** for the slide on screen.
 - Turns **`[LABEL]` tags in the presenter notes** into TCP messages that fire when you arrive on
@@ -23,7 +23,7 @@ Build counts ("builds left") are tabled for now.
 ## Requirements
 
 - macOS 13 (Ventura) or newer
-- Keynote
+- Keynote, or Microsoft PowerPoint for Mac
 - Xcode or the Xcode command line tools (Swift 5.9 or newer)
 
 ## Build and run
@@ -34,11 +34,12 @@ scripts/build-app.sh          # builds "build/Keynote Companion.app"
 open "build/Keynote Companion.app"
 ```
 
-An icon appears in the menu bar (no Dock icon). It shows the slide number while Keynote has a
-deck open.
+An icon appears in the menu bar (no Dock icon). It shows the slide number while Keynote or
+PowerPoint has a deck open.
 
-The first time it talks to Keynote, macOS asks whether *Keynote Companion* may control Keynote.
-Allow it. If you said no, turn it on in **System Settings > Privacy & Security > Automation**.
+The first time it talks to Keynote or PowerPoint, macOS asks whether *Keynote Companion* may
+control that app. Allow it. If you said no, turn it on in
+**System Settings > Privacy & Security > Automation**.
 
 macOS remembers that permission per code signature, and the default ad-hoc signature changes
 with each build, so it may ask again after a rebuild. Signing with your own identity avoids that:
@@ -46,6 +47,30 @@ with each build, so it may ask again after a rebuild. Signing with your own iden
 ```sh
 SIGN_IDENTITY="Apple Development: Your Name (TEAMID)" scripts/build-app.sh
 ```
+
+## Keynote or PowerPoint
+
+**Settings > Follow** picks the app whose slides Companion sees and controls:
+
+- **Automatic** (default): the app that is presenting. If both or neither are presenting, the
+  one you most recently had in front. The menu shows which app it is following.
+- **Keynote** or **PowerPoint**: always that app.
+
+Everything else works the same for both: slide number and count, presenter notes, `[LABEL]`
+triggers, and slide control. Switching from one app to the other never fires labels by itself.
+In PowerPoint, hidden slides are counted and numbered, as PowerPoint numbers them; in Keynote,
+skipped slides are left out.
+
+Each app is read and controlled on its own, so one that is slow to answer (starting up, showing
+a dialog, waiting for you to allow control) does not hold up the other.
+
+PowerPoint cannot jump straight to a slide while a slideshow is playing, so `goto` and starting
+from a slide get there by stepping, from the current slide or from the first or last one,
+whichever is nearest. The slides on the way flash past and their animations are stepped through.
+The slide you land on starts with its animations unplayed. A hidden slide cannot be shown, so
+asking for one lands on a slide next to it. `first` and `last` jump directly, to the first and
+last slides that are not hidden. After the last slide PowerPoint shows a black end screen; the
+slide number is 0 there.
 
 `swift run KeynoteCompanion` also works for development, but without an app bundle the
 permission prompt is attributed to your terminal and *Open at login* is unavailable.
@@ -83,6 +108,7 @@ Settings, under **Settings** in the menu:
 
 | Setting | What it does |
 | --- | --- |
+| Follow | Automatic, Keynote or PowerPoint. See [Keynote or PowerPoint](#keynote-or-powerpoint). |
 | Port | TCP port to listen on. Default 7878. Press Apply to restart the listener. |
 | Allow other computers to connect | Off listens on this Mac only. On (default) lets Companion on another machine connect. |
 | Shared token | If set, Companion must be configured with the same token. Slide control is otherwise open to anything that can reach the port, so set one on a shared network. |
@@ -112,19 +138,28 @@ in order. The menu lists the most recent labels fired. The full rules are in
 
 ## Known unknowns
 
-These depend on how Keynote behaves and could not be checked while writing the app:
+These depend on how Keynote and PowerPoint behave. Some were checked on one Mac, as noted; the rest have not been.
+
+Keynote:
 
 1. **Current slide while presenting.** The app reads `current slide` of the front document. If it does not follow the slideshow, slide numbers and labels will lag.
 2. **Control without focus.** `show next` and `show previous` are sent without bringing Keynote to the front. If Keynote only responds when frontmost, the app needs an `activate` first.
-3. **Jumping during a show.** `goto`, `first` and `last` use `start <document> from <slide>` while a slideshow is playing. Check that this jumps rather than restarting the show.
+3. **Jumping during a show.** `goto`, `first` and `last` use `start <document> from <slide>` while a slideshow is playing. On Keynote 14.5 this did nothing during a show (`next` and `previous` worked), and the labels of the first slide did not fire when the show started. Both are the same in version 0.1.0 and are still to be fixed.
 4. **Skipped slides.** Slide numbers and the count leave out skipped slides, and `goto` uses the same numbering.
+
+PowerPoint was checked against PowerPoint for Mac 16.115 on a real Mac. What is left:
+
+5. **Notes.** Read from placeholder 2 of the slide's notes page, the usual body placeholder. A custom notes master could put them elsewhere.
+6. **Custom shows and slide ranges.** A deck set to show only a range of slides, or a custom show, was not tried. Stepping to a slide outside the range should stop at the range's edge, after about a second.
+7. **One display.** Presenter View was checked with two displays, not with one.
 
 ## Layout
 
 ```
-Sources/KeynoteCompanionCore   notes parser, wire protocol, trigger rules (pure Foundation)
-Sources/KeynoteCompanion       menu-bar app: Keynote bridge, TCP server, SwiftUI
+Sources/KeynoteCompanionCore   notes parser, wire protocol, trigger rules, app picker (pure Foundation)
+Sources/KeynoteCompanion       menu-bar app: AppleScript bridge (Keynote, PowerPoint), TCP server, SwiftUI
 Tests/KeynoteCompanionCoreTests
+Tests/KeynoteCompanionTests    scripts exist and compile, updater
 Resources/                     Info.plist (incl. Automation usage text), entitlements
 scripts/build-app.sh
 ```

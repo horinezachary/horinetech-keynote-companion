@@ -37,6 +37,12 @@ final class NotesParserTests: XCTestCase {
         XCTAssertEqual(p.notes, "one\ntwo\nthree\nfour")
     }
 
+    func testPowerPointSoftLineBreakIsANewline() {
+        let parsed = NotesParser.parse("Soft\u{000B}break [SOFT]")
+        XCTAssertEqual(parsed.notes, "Soft\nbreak [SOFT]")
+        XCTAssertEqual(parsed.labels, ["SOFT"])
+    }
+
     func testPlainTidiesWhitespace() {
         let p = NotesParser.parse("  [CAM1]  Hello   there  \n\n\n\n [MUSIC]\nSecond   line ")
         XCTAssertEqual(p.plain, "Hello there\n\nSecond line")

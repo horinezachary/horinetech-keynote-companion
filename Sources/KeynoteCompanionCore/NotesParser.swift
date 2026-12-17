@@ -58,6 +58,8 @@ public enum NotesParser {
             .replacingOccurrences(of: "\r", with: "\n")
             .replacingOccurrences(of: "\u{2028}", with: "\n")
             .replacingOccurrences(of: "\u{2029}", with: "\n")
+            // PowerPoint's soft line break (Shift-Return) arrives as a vertical tab.
+            .replacingOccurrences(of: "\u{000B}", with: "\n")
     }
 
     private static func collapseSpaces(_ s: String) -> String {
