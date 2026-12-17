@@ -23,22 +23,50 @@ enum KeynoteScripts {
         end tell
         """
 
+    /// Brings the playing slideshow to `dest`, the `n`th shown slide of `d`, with its builds working.
+    ///
+    /// Setting the current slide moves a running slideshow (`start ... from` does not: Keynote
+    /// answers "Document is already playing"), but builds that should start by themselves after the
+    /// transition then never do. They only start when the slide is reached with `show next`. So this
+    /// jumps, goes back one slide, which arrives with all its builds done, and comes forward again.
+    ///
+    /// Coming forward plays the transition of the slide before. It has to finish: Keynote reports the
+    /// old slide until then, and jumping again to cut it short stops the builds. The first slide has
+    /// none before it, so there its automatic builds wait for a click.
+    private static let jumpToDest = """
+        set target to slide number of dest
+        		set current slide of d to dest
+        		if n > 1 then
+        			show previous
+        			repeat 100 times
+        				if (slide number of current slide of d) is not target then exit repeat
+        				delay 0.01
+        			end repeat
+        			if (slide number of current slide of d) is not target then
+        				set patience to 1
+        				try
+        					set patience to 1 + (transition duration of (get transition properties of item (n - 1) of shownSlides))
+        				end try
+        				show next
+        				repeat (round (patience * 50)) times
+        					if (slide number of current slide of d) is target then exit repeat
+        					delay 0.02
+        				end repeat
+        				if (slide number of current slide of d) is not target then set current slide of d to dest
+        			end if
+        		end if
+        """
+
     /// Picks slide `n` (clamped) among the slides that are not skipped and goes to it: in the
     /// running slideshow, in the editor, or by starting the slideshow from it.
-    ///
-    /// Setting the current slide also moves a running slideshow. `start ... from` does not: Keynote
-    /// answers "Document is already playing".
     private static func go(_ n: Int, start: Bool) -> String {
-        let action =
-            start
-            ? """
+        let action = """
             if playing then
-            			set current slide of d to dest
-            		else
-            			start d from dest
-            		end if
+            		\(jumpToDest)
+            	else
+            		\(start ? "start d from dest" : "set current slide of d to dest")
+            	end if
             """
-            : "set current slide of d to dest"
         return """
             \(tell)
             	if (count of documents) is 0 then return
