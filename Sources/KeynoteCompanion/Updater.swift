@@ -37,6 +37,11 @@ enum Updater {
     /// the same developer.
     static func replace(_ bundle: URL, withAppInZipAt zip: URL) throws {
         let fm = FileManager.default
+        // An app opened where it was downloaded runs from a read-only copy that macOS makes
+        // (App Translocation). Nothing can be replaced there.
+        guard !bundle.path.contains("/AppTranslocation/") else {
+            throw Failure("Move Keynote Companion to your Applications folder, then open it again to update.")
+        }
         // A scratch folder on the bundle's own volume, so the swap is a rename.
         let work = try fm.url(
             for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: bundle, create: true)
