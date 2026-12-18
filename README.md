@@ -166,6 +166,7 @@ Sources/KeynoteCompanionCore   notes parser, wire protocol, trigger rules, app p
 Sources/KeynoteCompanion       menu-bar app: AppleScript bridge (Keynote, PowerPoint), TCP server, SwiftUI
 Tests/KeynoteCompanionCoreTests
 Tests/KeynoteCompanionTests    scripts exist and compile, updater
-Resources/                     Info.plist (incl. Automation usage text), entitlements
+Resources/                     Info.plist (incl. Automation usage text), entitlements, app icon
 scripts/build-app.sh
+scripts/make-icon.sh           AppIcon.svg -> AppIcon.icns, after changing the drawing
 ```
