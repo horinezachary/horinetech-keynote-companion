@@ -22,6 +22,9 @@ final class CompanionServer {
     private var listener: NWListener?
     private var clients: [UUID: ClientConnection] = [:]
     private var heartbeat: Timer?
+    private var retry: Timer?
+    /// How long to wait before trying a port again that could not be listened on.
+    var retryInterval: TimeInterval = 2
     private(set) var config: Config?
 
     init(appVersion: String) {
@@ -33,6 +36,16 @@ final class CompanionServer {
     func start(_ config: Config) {
         stop()
         self.config = config
+        listen()
+        heartbeat = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            self?.broadcast(HeartbeatMessage())
+        }
+    }
+
+    /// Opens the listener. If the port is taken, say by another copy of the app that is still
+    /// quitting, this runs again every `retryInterval` until it works or `stop()` is called.
+    private func listen() {
+        guard let config else { return }
         guard let port = NWEndpoint.Port(rawValue: config.port), config.port > 0 else {
             onStatus?("Invalid port \(config.port)")
             return
@@ -59,9 +72,12 @@ final class CompanionServer {
             case .ready:
                 self.onStatus?("Listening on port \(config.port)")
             case .failed(let error):
-                self.onStatus?("Port \(config.port) unavailable: \(error.localizedDescription)")
+                self.onStatus?("Port \(config.port) unavailable, trying again: \(error.localizedDescription)")
                 self.listener?.cancel()
                 self.listener = nil
+                self.retry = Timer.scheduledTimer(withTimeInterval: self.retryInterval, repeats: false) {
+                    [weak self] _ in self?.listen()
+                }
             default:
                 break
             }
@@ -71,15 +87,13 @@ final class CompanionServer {
         }
         listener.start(queue: .main)
         self.listener = listener
-
-        heartbeat = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-            self?.broadcast(HeartbeatMessage())
-        }
     }
 
     func stop() {
         heartbeat?.invalidate()
         heartbeat = nil
+        retry?.invalidate()
+        retry = nil
         listener?.cancel()
         listener = nil
         for client in clients.values { client.close() }
