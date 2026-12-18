@@ -57,6 +57,7 @@ struct MenuView: View {
         }
         .padding(14)
         .frame(width: 340)
+        .background(MenuWindowFit())
         .onAppear { model.portText = String(model.port) }
     }
 
@@ -196,4 +197,30 @@ private struct LabelChips: View {
             .foregroundStyle(Color.accentColor)
             .fixedSize(horizontal: false, vertical: true)
     }
+}
+
+/// Shrinks the menu window when the menu gets shorter. macOS grows the window with its content
+/// but never shrinks it, so closing Settings left the menu at the bottom of a window still as
+/// tall as before, hanging below the menu bar.
+struct MenuWindowFit: NSViewRepresentable {
+    /// Sits behind the whole menu, so its size is the menu's size.
+    final class Fit: NSView {
+        override func setFrameSize(_ newSize: NSSize) {
+            let shrank = newSize.height < frame.height
+            super.setFrameSize(newSize)
+            // At once, not a moment later: a frame drawn in between shows the menu jump.
+            if shrank { fitWindow() }
+        }
+
+        private func fitWindow() {
+            guard let window, window.frame.height > bounds.height else { return }
+            var frame = window.frame
+            frame.origin.y += frame.height - bounds.height  // keep the top edge
+            frame.size.height = bounds.height
+            window.setFrame(frame, display: true)
+        }
+    }
+
+    func makeNSView(context: Context) -> Fit { Fit() }
+    func updateNSView(_ nsView: Fit, context: Context) {}
 }
