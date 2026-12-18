@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Source of AppIcon.icns; scripts/make-icon.sh renders it. The 824 square with 100 of margin is Apple's macOS icon grid. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2B3243"/>
+      <stop offset="1" stop-color="#181C26"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  <g transform="translate(0 17)">
+  <!-- The slide, with a [play] label on it -->
+  <rect x="212" y="232" width="600" height="340" rx="40" fill="#FFFFFF"/>
+  <path d="M412 312 H366 V492 H412" fill="none" stroke="#1F2430" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M612 312 H658 V492 H612" fill="none" stroke="#1F2430" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+  <polygon points="474,350 474,454 564,402" fill="#1F2430"/>
+  <!-- Companion's buttons, one lit by the label -->
+  <rect x="212" y="632" width="126" height="126" rx="28" fill="#3D4558"/>
+  <rect x="370" y="632" width="126" height="126" rx="28" fill="#FFB020"/>
+  <rect x="528" y="632" width="126" height="126" rx="28" fill="#3D4558"/>
+  <rect x="686" y="632" width="126" height="126" rx="28" fill="#3D4558"/>
+  </g>
+</svg>
