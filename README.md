@@ -127,7 +127,8 @@ it downloads that release, checks that it is signed by the same Developer ID as 
 is a newer version, replaces the app and reopens it. Companion is disconnected for a second or two
 while it restarts. Nothing is downloaded or installed until you click, and there is never a dialog;
 if the install fails, the menu says why and links to the download page. A locally built app with an
-ad-hoc signature cannot update itself this way.
+ad-hoc signature cannot update itself this way. Nor can a copy opened where it was downloaded,
+which macOS runs from a read-only place: move it to your Applications folder first.
 
 ## Labels in the presenter notes
 

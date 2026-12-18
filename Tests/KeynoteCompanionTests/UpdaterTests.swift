@@ -61,6 +61,18 @@ final class UpdaterTests: XCTestCase {
         }
     }
 
+    func testSaysToMoveAnAppThatMacOSRunsFromAReadOnlyCopy() throws {
+        let tmp = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? fm.removeItem(at: tmp) }
+        let installed = try makeApp(
+            in: tmp.appendingPathComponent("AppTranslocation/ABC/d"), version: "0.0.1", executable: "/usr/bin/true")
+
+        XCTAssertThrowsError(try Updater.replace(installed, withAppInZipAt: tmp.appendingPathComponent("update.zip"))) {
+            error in
+            XCTAssertTrue(error.localizedDescription.contains("Applications folder"), "\(error)")
+        }
+    }
+
     func testRefusesSomethingThatIsNotAZip() throws {
         let tmp = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? fm.removeItem(at: tmp) }
