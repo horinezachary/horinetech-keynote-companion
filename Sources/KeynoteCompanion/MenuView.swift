@@ -19,7 +19,16 @@ struct MenuView: View {
                 triggersSection
             }
             Divider()
-            DisclosureGroup("Settings", isExpanded: $model.showSettings) { settings }
+            // Not a DisclosureGroup: it animates, and the menu window does not follow an animated
+            // change in height, leaving the top and bottom of the menu cut off.
+            Button { model.showSettings.toggle() } label: {
+                Label("Settings", systemImage: model.showSettings ? "chevron.down" : "chevron.right")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(model.showSettings ? "expanded" : "collapsed")
+            if model.showSettings { settings }
             Divider()
             if let update = model.availableUpdate {
                 if model.installingUpdate {
